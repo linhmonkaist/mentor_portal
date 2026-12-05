@@ -141,3 +141,5 @@ a { color: var(--navy-2); }
 .chat-bubble.hidden { display: none; }
 @media (max-width: 520px) { .chat-bubble { padding: 14px; } .chat-label { display: none; } }
 .container { padding-bottom: 90px; }
+.chat-bubble.has-logo { background: #fff; color: var(--navy); border: 1px solid var(--line); }
+.chat-logo { width: 26px; height: 26px; object-fit: contain; display: block; }

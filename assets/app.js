@@ -538,7 +538,11 @@
 
   try {
     var su = (window.SEM_CONFIG && window.SEM_CONFIG.SLACK_URL) || '';
-    if (/^https:\/\/[\w.-]+\.slack\.com\//.test(su) || /^slack:\/\//.test(su)) { $('slackLink').href = su; $('slackLink').classList.remove('hidden'); }
+    if (/^https:\/\/[\w.-]+\.slack\.com\//.test(su) || /^slack:\/\//.test(su)) { $('slackLink').href = su; $('slackLink').classList.remove('hidden');
+      var lg = new Image();
+      lg.onload = function () { var i = $('slackLink').querySelector('svg'); lg.alt = ''; lg.className = 'chat-logo'; if (i) i.replaceWith(lg); $('slackLink').classList.add('has-logo'); };
+      lg.src = 'assets/slack-logo.png';
+    }
   } catch (e) {}
   try { if (window.innerWidth <= 900) $('sideNote').open = false; } catch (e) {}
   init();
