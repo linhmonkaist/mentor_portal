@@ -121,3 +121,8 @@ Trả `{ "ok": true, "data": {} }`. Phiên được xóa phía trình duyệt. M
 
 ## Phiên đăng nhập
 Token có dạng `payload.chữ ký` (HMAC-SHA256 với khóa bí mật chỉ nằm trong Script Properties), hiệu lực 30 ngày. Quyền được kiểm tra lại ở mỗi lần gọi: mentor bị xóa khỏi tab mentor sẽ mất quyền ngay dù token còn hạn.
+
+
+#### Trường `formUrl` (getConsultations)
+
+Mentee chưa điền feedback có thêm `formUrl`: link form feedback điền sẵn tên mentee, email mentee, tên mentor (và email mentor nếu là mentor đăng nhập). Chuỗi rỗng nếu chưa cấu hình `FEEDBACK_FORM_URL` trong tab Config. Chỉ nhận link `docs.google.com/forms/` hoặc `forms.gle`. Mentee đã điền không có trường này.

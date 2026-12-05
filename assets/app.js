@@ -288,6 +288,10 @@
     });
   }
 
+  function safeFormUrl(u) {
+    return /^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)/.test(String(u || '')) ? String(u) : '';
+  }
+
   function renderConsultCard(m) {
     var card = el('article', 'mentee');
     card.appendChild(el('h3', null, m.name || '(chưa có tên)'));
@@ -297,8 +301,22 @@
     field(dl, 'Email', emailNode(m.email));
     field(dl, 'Feedback', document.createTextNode(m.feedbackFilled ? FB_FILLED : FB_MISSING), m.feedbackFilled ? 'fb-filled' : 'fb-missing');
     if (m.feedbackFilled && m.feedbackAt) field(dl, 'Điền lúc', document.createTextNode(formatRegistered(m.feedbackAt)));
+    var act = null;
+    if (!m.feedbackFilled) {
+      var href = safeFormUrl(m.formUrl);
+      act = el('div', 'fb-action');
+      if (href) {
+        var a = el('a', 'btn small', 'Điền feedback ngay');
+        a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        act.appendChild(a);
+        act.appendChild(el('span', 'hint', 'Mở form, thông tin mentee đã điền sẵn. Sau khi gửi, trạng thái cập nhật trong vài phút.'));
+      } else {
+        act.appendChild(el('span', 'hint', 'Chưa có link form. Nhờ team cấu hình FEEDBACK_FORM_URL.'));
+      }
+    }
     if (m.mentorText !== undefined) field(dl, 'Mentor (file)', document.createTextNode(m.mentorText || '—'));
     card.appendChild(dl);
+    if (act) card.appendChild(act);
     return card;
   }
 
@@ -331,7 +349,7 @@
     });
     if (!shown) box.appendChild(el('div', 'empty', 'Không có mentee nào phù hợp.'));
     var since = d.since ? formatRegistered(d.since).slice(0, 10) : '';
-    $('consultNote').textContent = 'Đây là danh sách mentee đăng ký gói tư vấn sau ngày ' + (since || '03/11/2026') + '.';
+    $('consultNote').textContent = 'Đây là danh sách mentee đăng ký gói tư vấn sau ngày ' + (since || '03/11/2026') + '. Mentee nào chưa có feedback, bấm "Điền feedback ngay" để mở form (thông tin đã điền sẵn).';
     $('consultSummary').textContent = shown + ' mentee' +
       (d.generatedAt ? '. Cập nhật lúc ' + formatRegistered(d.generatedAt) + ' (có thể trễ vài phút).' : '.');
   }
