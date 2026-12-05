@@ -536,5 +536,6 @@
     showLogin('');
   }
 
+  try { if (window.innerWidth <= 900) $('sideNote').open = false; } catch (e) {}
   init();
 })();
