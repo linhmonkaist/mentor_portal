@@ -536,6 +536,10 @@
     showLogin('');
   }
 
+  try {
+    var su = (window.SEM_CONFIG && window.SEM_CONFIG.SLACK_URL) || '';
+    if (/^https:\/\/[\w.-]+\.slack\.com\//.test(su) || /^slack:\/\//.test(su)) { $('slackLink').href = su; $('slackLink').classList.remove('hidden'); }
+  } catch (e) {}
   try { if (window.innerWidth <= 900) $('sideNote').open = false; } catch (e) {}
   init();
 })();

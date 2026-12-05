@@ -136,3 +136,5 @@ a { color: var(--navy-2); }
   .side-note { position: static; max-height: none; order: -1; }
 }
 @media (min-width: 720px) { .with-aside .toolbar { grid-template-columns: 1fr; align-items: stretch; } .with-aside .filters { grid-template-columns: 1fr 190px; } }
+.slack-link { display: flex; align-items: center; gap: 8px; margin: 0 16px 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--navy); font-weight: 600; font-size: 14px; text-decoration: none; }
+.slack-link:hover { background: #f6ebf0; }
