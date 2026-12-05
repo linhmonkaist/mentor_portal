@@ -6,12 +6,16 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#9b1c5f">
   <title>SEM Scholars | Cổng mentor</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">SEM Scholars <span>Cổng mentor</span></div>
+    <div class="brand"><img class="brand-logo" src="assets/logo-mark.png" alt="SEM Scholars"><span>Cổng mentor</span></div>
     <div class="userbox hidden" id="userbox">
       <span class="who" id="who"></span>
       <span class="badge" id="roleBadge"></span>
@@ -28,6 +32,7 @@
 
     <!-- Đăng nhập -->
     <section id="viewLogin" class="card narrow hidden">
+      <img class="login-logo" src="assets/logo.png" alt="SEM Scholars - Scholarship Exploring with Mentors">
       <h1>Đăng nhập</h1>
       <p class="muted">Nhập email bạn đã đăng ký với SEM Scholars. Chúng tôi sẽ gửi email có nút đăng nhập và mã 6 số.</p>
       <form id="emailForm" autocomplete="on">
@@ -49,6 +54,7 @@
 
     <!-- Xác nhận từ nút trong email -->
     <section id="viewConfirm" class="card narrow hidden">
+      <img class="login-logo" src="assets/logo.png" alt="SEM Scholars - Scholarship Exploring with Mentors">
       <h1>Xác nhận đăng nhập</h1>
       <p class="muted">Bấm nút bên dưới để hoàn tất đăng nhập trên thiết bị này.</p>
       <button class="btn" id="confirmBtn" type="button">Xác nhận đăng nhập</button>
