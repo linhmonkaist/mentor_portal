@@ -79,6 +79,43 @@ Phản hồi giống `verifyCode`. Link dùng một lần, hết hạn sau 10 ph
   - `asMentor` là tên mentor: `view.mode = "impersonate"`, đúng dữ liệu mentor đó thấy (không có `code`). Tên không tồn tại thì `NOT_FOUND`.
   - Người không phải admin gửi `asMentor` thì bị bỏ qua.
 
+### `getConsultations` (cần token)
+Danh sách mentee gói "Tư vấn apply" kèm trạng thái mentor đã điền form feedback chưa, gom theo mentor. Dữ liệu lấy từ hai file Google Sheet riêng (file quản lý và file feedback, xem tab Config), không phải từ file mentee gói dài hạn.
+```json
+{ "action": "getConsultations", "token": "…", "asMentor": "" }
+```
+```json
+{ "ok": true, "data": {
+  "me": "mentor@example.com",
+  "role": "mentor",
+  "view": { "mode": "mentor", "mentorNames": ["Phương Ngọc"] },
+  "mentorList": [],
+  "since": "2026-11-03T02:28:45.000Z",
+  "generatedAt": "2026-12-05T15:00:00.000Z",
+  "counts": { "total": 2, "filled": 1, "missing": 1 },
+  "groups": [{
+    "mentor": "Phương Ngọc",
+    "counts": { "total": 2, "filled": 1, "missing": 1 },
+    "mentees": [{
+      "name": "Nguyễn Văn A",
+      "email": "mentee@example.com",
+      "registeredAt": "2026-11-12T09:32:06.000Z",
+      "callDate": "2026-11-19",
+      "feedbackStatus": "Đã điền form feedback",
+      "feedbackFilled": true,
+      "feedbackAt": "2026-11-19T04:55:44.000Z"
+    }]
+  }]
+} }
+```
+- Chỉ gồm mentee có gói chứa "tư vấn" (không phân biệt hoa thường và dấu) và đăng ký **sau** `since` (`CONSULT_SINCE` trong Config).
+- `callDate`: `yyyy-MM-dd`, rỗng nếu chưa có ngày call. File nguồn chỉ ghi ngày/tháng nên năm được suy ra từ ngày gửi email; ngày bị Sheets đọc nhầm (gõ `05/12` thành 12/05) được đảo lại cho gần ngày gửi email nhất.
+- `feedbackStatus`: `"Đã điền form feedback"` hoặc `"Chưa điền form feedback"`. Đã điền khi file feedback có dòng cùng email mentee, cùng mentor (so tên không dấu theo từng thành phần, hoặc theo email mentor) và gửi sau ngày đăng ký. Hai điều kiện sau có thể tắt bằng `CONSULT_REQUIRE_MENTOR` và `CONSULT_FEEDBACK_AFTER_REG`.
+- Trong mỗi nhóm, mentee chưa điền xếp trước, sau đó mới nhất trước. `feedbackAt` rỗng khi chưa điền.
+- Tên mentor được đưa về tên trong tab `Team mentor status`. Bí danh khai ở `MENTOR_ALIASES` (ví dụ `Mai Nguyen = Ngọc Mai`).
+- Mentor chỉ nhận mentee của mình. Kết quả được lưu đệm khoảng 90 giây nên có thể trễ.
+- `role: "admin"`: `asMentor` trống thì có đủ mọi mentor trong `groups`, thêm `unassigned` (mentee có tên mentor không nhận ra), `skippedNoDate` (số dòng bị bỏ vì không đọc được ngày đăng ký) và mỗi mentee có `mentorText` (tên mentor ghi trong file). `asMentor` là tên mentor thì xem như mentor đó.
+
 ### `logout`
 Trả `{ "ok": true, "data": {} }`. Phiên được xóa phía trình duyệt. Muốn thu hồi mọi phiên, dùng menu **SEM Scholars > Đăng xuất mọi thiết bị** trong Google Sheet.
 

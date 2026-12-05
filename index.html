@@ -58,12 +58,17 @@
 
     <!-- Danh sách mentee -->
     <section id="viewApp" class="hidden">
+      <nav class="sections" id="sections" aria-label="Mục">
+        <button class="section-btn" id="secBtnMentees" type="button" aria-pressed="true">Mentee gói dài hạn</button>
+        <button class="section-btn" id="secBtnConsult" type="button" aria-pressed="false">Tư vấn apply</button>
+      </nav>
       <div class="adminbar hidden" id="adminBar">
         <label for="asSelect">Chế độ xem</label>
         <select id="asSelect"></select>
       </div>
       <div class="banner hidden" id="banner"></div>
 
+      <div id="secMentees">
       <div class="toolbar">
         <div class="tabs" id="tabs" role="tablist" aria-label="Trạng thái mentee"></div>
         <div class="filters">
@@ -80,6 +85,18 @@
 
       <p class="muted" id="summary"></p>
       <div id="list" class="grid"></div>
+      </div>
+
+      <div id="secConsult" class="hidden">
+        <div class="toolbar">
+          <div class="tabs" id="fbTabs" role="tablist" aria-label="Trạng thái feedback"></div>
+          <div class="filters one">
+            <input id="consultSearch" type="search" placeholder="Tìm theo tên hoặc email" aria-label="Tìm mentee tư vấn">
+          </div>
+        </div>
+        <p class="muted" id="consultSummary"></p>
+        <div id="consultList"></div>
+      </div>
     </section>
 
     <section id="viewLoading" class="card narrow hidden"><p class="muted">Đang tải…</p></section>

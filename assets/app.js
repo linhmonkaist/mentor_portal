@@ -19,7 +19,11 @@
     sort: 'newest',
     asMentor: '',
     linkToken: '',
-    email: ''
+    email: '',
+    section: 'mentees',
+    consult: null,
+    fb: 'missing',
+    consultQuery: ''
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -41,7 +45,7 @@
     return null;
   }
   function clearSession() {
-    state.token = null; state.expiresAt = null; state.data = null; state.asMentor = '';
+    state.token = null; state.expiresAt = null; state.data = null; state.consult = null; state.asMentor = '';
     try { localStorage.removeItem(STORE_KEY); } catch (e) { /* bỏ qua */ }
   }
 
@@ -228,6 +232,109 @@
     });
   }
 
+  // ---------- Tư vấn apply ----------
+  var FB_FILLED = 'Đã điền form feedback';
+  var FB_MISSING = 'Chưa điền form feedback';
+
+  function loadConsult() {
+    show('viewLoading');
+    api('getConsultations', { token: state.token, asMentor: state.asMentor }).then(function (d) {
+      state.consult = d;
+      renderApp();
+    }, function (err) {
+      if (err.code === 'SESSION_EXPIRED') { showLogin('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'); return; }
+      state.section = 'mentees';
+      if (state.data) { renderApp(); toast(err.message); return; }
+      showLogin(err.message);
+    });
+  }
+
+  function setSection(name) {
+    if (state.section === name) return;
+    state.section = name;
+    if (name === 'consult' && !state.consult) { loadConsult(); return; }
+    if (name === 'mentees' && !state.data) { loadMentees(); return; }
+    renderApp();
+  }
+
+  function reloadCurrent() {
+    if (state.section === 'consult') { state.data = null; loadConsult(); } else { state.consult = null; loadMentees(); }
+  }
+
+  function formatDay(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : '—';
+  }
+
+  function consultGroups(d) {
+    var groups = (d.groups || []).map(function (g) { return { title: g.mentor, rows: g.mentees, note: '' }; });
+    if (d.unassigned && d.unassigned.length) {
+      groups.push({ title: 'Chưa nhận ra mentor', rows: d.unassigned, note: 'Tên mentor ở file quản lý không khớp mentor nào. Thêm bí danh ở Config (MENTOR_ALIASES) hoặc sửa tên trong file.' });
+    }
+    return groups;
+  }
+
+  function renderConsultTabs(d) {
+    var tabs = $('fbTabs');
+    tabs.textContent = '';
+    var c = d.counts || { total: 0, filled: 0, missing: 0 };
+    [['missing', 'Chưa điền (' + c.missing + ')'], ['filled', 'Đã điền (' + c.filled + ')'], ['all', 'Tất cả (' + c.total + ')']].forEach(function (t) {
+      var b = el('button', 'tab', t[1]);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', t[0] === state.fb ? 'true' : 'false');
+      b.addEventListener('click', function () { state.fb = t[0]; renderConsult(); });
+      tabs.appendChild(b);
+    });
+  }
+
+  function renderConsultCard(m) {
+    var card = el('article', 'mentee');
+    card.appendChild(el('h3', null, m.name || '(chưa có tên)'));
+    var dl = document.createElement('dl');
+    field(dl, 'Đăng ký', document.createTextNode(formatRegistered(m.registeredAt)));
+    field(dl, 'Ngày call', document.createTextNode(formatDay(m.callDate)));
+    field(dl, 'Email', emailNode(m.email));
+    field(dl, 'Feedback', document.createTextNode(m.feedbackFilled ? FB_FILLED : FB_MISSING), m.feedbackFilled ? 'fb-filled' : 'fb-missing');
+    if (m.feedbackFilled && m.feedbackAt) field(dl, 'Điền lúc', document.createTextNode(formatRegistered(m.feedbackAt)));
+    if (m.mentorText !== undefined) field(dl, 'Mentor (file)', document.createTextNode(m.mentorText || '—'));
+    card.appendChild(dl);
+    return card;
+  }
+
+  function renderConsult() {
+    var d = state.consult;
+    renderConsultTabs(d);
+    var q = state.consultQuery.trim().toLowerCase();
+    var box = $('consultList');
+    box.textContent = '';
+    var shown = 0;
+    var showTitles = d.role === 'admin' && d.view.mode === 'all';
+    consultGroups(d).forEach(function (g) {
+      var rows = g.rows.filter(function (m) {
+        if (state.fb === 'missing' && m.feedbackFilled) return false;
+        if (state.fb === 'filled' && !m.feedbackFilled) return false;
+        if (q && String(m.name || '').toLowerCase().indexOf(q) < 0 && String(m.email || '').toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      });
+      if (!rows.length) return;
+      shown += rows.length;
+      if (showTitles) {
+        var h = el('h2', 'group-head', g.title);
+        h.appendChild(el('small', null, rows.length + ' mentee'));
+        box.appendChild(h);
+        if (g.note) box.appendChild(el('p', 'note', g.note));
+      }
+      var grid = el('div', 'grid');
+      rows.forEach(function (m) { grid.appendChild(renderConsultCard(m)); });
+      box.appendChild(grid);
+    });
+    if (!shown) box.appendChild(el('div', 'empty', 'Không có mentee nào phù hợp.'));
+    var since = d.since ? formatRegistered(d.since).slice(0, 10) : '';
+    $('consultSummary').textContent = shown + ' mentee gói tư vấn' + (since ? ' đăng ký sau ' + since : '') +
+      (d.generatedAt ? '. Cập nhật lúc ' + formatRegistered(d.generatedAt) + ' (có thể trễ vài phút).' : '.');
+  }
+
   function renderHeader(d) {
     $('userbox').classList.remove('hidden');
     $('who').textContent = d.me;
@@ -245,7 +352,7 @@
       banner.classList.remove('hidden');
       banner.textContent = d.view.mode === 'impersonate'
         ? 'Đang xem đúng như mentor ' + d.view.mentorNames[0] + ' thấy (chỉ xem).'
-        : 'Chế độ admin: xem toàn bộ mentee, có Code và tên mentor.';
+        : (state.section === 'consult' ? 'Chế độ admin: xem mentee tư vấn của tất cả mentor.' : 'Chế độ admin: xem toàn bộ mentee, có Code và tên mentor.');
     } else {
       bar.classList.add('hidden');
       banner.classList.add('hidden');
@@ -359,11 +466,20 @@
   }
 
   function renderApp() {
-    var d = state.data;
+    var consult = state.section === 'consult' && state.consult;
+    var d = consult ? state.consult : state.data;
+    $('secBtnMentees').setAttribute('aria-pressed', consult ? 'false' : 'true');
+    $('secBtnConsult').setAttribute('aria-pressed', consult ? 'true' : 'false');
+    $('secMentees').classList.toggle('hidden', !!consult);
+    $('secConsult').classList.toggle('hidden', !consult);
     renderHeader(d);
-    renderTabs(d);
-    renderChips(d);
-    renderList();
+    if (consult) {
+      renderConsult();
+    } else {
+      renderTabs(d);
+      renderChips(d);
+      renderList();
+    }
     show('viewApp');
   }
 
@@ -386,7 +502,10 @@
     $('confirmBtn').addEventListener('click', onConfirm);
     $('confirmCancel').addEventListener('click', function () { state.linkToken = ''; showLogin(''); });
     $('logoutBtn').addEventListener('click', onLogout);
-    $('asSelect').addEventListener('change', function (ev) { state.asMentor = ev.target.value; loadMentees(); });
+    $('asSelect').addEventListener('change', function (ev) { state.asMentor = ev.target.value; reloadCurrent(); });
+    $('secBtnMentees').addEventListener('click', function () { setSection('mentees'); });
+    $('secBtnConsult').addEventListener('click', function () { setSection('consult'); });
+    $('consultSearch').addEventListener('input', function (ev) { state.consultQuery = ev.target.value; if (state.consult) renderConsult(); });
     $('sortSelect').addEventListener('change', function (ev) { state.sort = ev.target.value; if (state.data) renderList(); });
     $('search').addEventListener('input', function (ev) { state.query = ev.target.value; if (state.data) renderList(); });
 
