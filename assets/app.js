@@ -309,7 +309,7 @@
         var a = el('a', 'btn small', 'Điền feedback ngay');
         a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
         act.appendChild(a);
-        act.appendChild(el('span', 'hint', 'Mở form, thông tin mentee đã điền sẵn. Sau khi gửi, trạng thái cập nhật trong vài phút.'));
+        act.appendChild(el('span', 'hint', (href.indexOf('entry.') >= 0 ? 'Mở form, thông tin mentee đã điền sẵn. ' : 'Mở form feedback, nhớ nhập đúng email mentee. ') + 'Sau khi gửi, trạng thái cập nhật trong vài phút.'));
       } else {
         act.appendChild(el('span', 'hint', 'Chưa có link form. Nhờ team cấu hình FEEDBACK_FORM_URL.'));
       }
@@ -349,7 +349,7 @@
     });
     if (!shown) box.appendChild(el('div', 'empty', 'Không có mentee nào phù hợp.'));
     var since = d.since ? formatRegistered(d.since).slice(0, 10) : '';
-    $('consultNote').textContent = 'Đây là danh sách mentee đăng ký gói tư vấn sau ngày ' + (since || '03/11/2026') + '. Mentee nào chưa có feedback, bấm "Điền feedback ngay" để mở form (thông tin đã điền sẵn).';
+    $('consultNote').textContent = 'Đây là danh sách mentee đăng ký gói tư vấn sau ngày ' + (since || '03/11/2026') + '. Mentee nào chưa có feedback, bấm "Điền feedback ngay" để mở form feedback.';
     $('consultSummary').textContent = shown + ' mentee' +
       (d.generatedAt ? '. Cập nhật lúc ' + formatRegistered(d.generatedAt) + ' (có thể trễ vài phút).' : '.');
   }
