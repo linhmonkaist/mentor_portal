@@ -331,7 +331,8 @@
     });
     if (!shown) box.appendChild(el('div', 'empty', 'Không có mentee nào phù hợp.'));
     var since = d.since ? formatRegistered(d.since).slice(0, 10) : '';
-    $('consultSummary').textContent = shown + ' mentee gói tư vấn' + (since ? ' đăng ký sau ' + since : '') +
+    $('consultNote').textContent = 'Đây là danh sách mentee đăng ký gói tư vấn sau ngày ' + (since || '03/11/2026') + '.';
+    $('consultSummary').textContent = shown + ' mentee' +
       (d.generatedAt ? '. Cập nhật lúc ' + formatRegistered(d.generatedAt) + ' (có thể trễ vài phút).' : '.');
   }
 
