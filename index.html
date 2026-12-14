@@ -67,6 +67,7 @@
       <nav class="sections" id="sections" aria-label="Mục">
         <button class="section-btn" id="secBtnMentees" type="button" aria-pressed="true">Mentee gói dài hạn</button>
         <button class="section-btn" id="secBtnConsult" type="button" aria-pressed="false">Tư vấn apply</button>
+        <button class="section-btn hidden" id="secBtnSchedule" type="button" aria-pressed="false">Lịch call</button>
       </nav>
       <div class="adminbar hidden" id="adminBar">
         <label for="asSelect">Chế độ xem</label>
@@ -117,6 +118,18 @@
         </div>
         <p class="muted" id="consultSummary"></p>
         <div id="consultList"></div>
+      </div>
+
+      <div id="secSchedule" class="hidden">
+        <div class="info" id="schedNote" role="note"></div>
+        <div class="toolbar">
+          <div class="tabs" id="schedTabs" role="tablist" aria-label="Trạng thái lịch call"></div>
+          <div class="filters one">
+            <input id="schedSearch" type="search" placeholder="Tìm theo mentee, mentor hoặc email" aria-label="Tìm lịch call">
+          </div>
+        </div>
+        <p class="muted" id="schedSummary"></p>
+        <div id="schedList" class="grid"></div>
       </div>
     </section>
 
