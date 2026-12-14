@@ -115,6 +115,17 @@ a { color: var(--navy-2); }
 .group-head { margin: 18px 0 8px; font-size: 16px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .group-head small { color: var(--muted); font-weight: 400; }
 .fb-filled { color: var(--ok); font-weight: 600; }
+/* Lịch call (admin) */
+.mentee.overdue { border-left-color: var(--err); }
+.mentee.done, .mentee.cancelled { border-left-color: var(--line); }
+.pill.red { background: #fde8eb; color: var(--err); font-weight: 600; }
+.pill.ok { background: #e6f4ea; color: var(--ok); }
+.sched-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.sched-actions .btn.small.ghost { background: #fff; color: var(--navy-2); border: 1px solid var(--line); }
+.late { color: var(--err); font-weight: 600; }
+#sections { display: flex; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+#sections .section-btn { flex: none; }
+@media (max-width: 480px) { #sections .section-btn { margin-right: 10px; } }
 .fb-missing { color: var(--err); font-weight: 600; }
 .note { color: var(--muted); font-size: 13px; margin: 2px 0 8px; }
 .info { background: #fbeaf1; border: 1px solid #efc0d6; color: var(--navy); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }

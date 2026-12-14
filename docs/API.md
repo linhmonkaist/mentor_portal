@@ -11,7 +11,7 @@ Một địa chỉ duy nhất (URL `/exec` của ứng dụng web Apps Script). 
 { "ok": false, "error": { "code": "SESSION_EXPIRED", "message": "Phiên đăng nhập đã hết hạn." } }
 ```
 
-Mã lỗi: `INVALID_EMAIL`, `RATE_LIMITED`, `INVALID_CODE`, `LINK_INVALID`, `SESSION_EXPIRED`, `NOT_FOUND`, `BAD_REQUEST`, `SERVER_ERROR`. Frontend dựa vào `code`; `message` là chữ tiếng Việt để hiển thị.
+Mã lỗi: `INVALID_EMAIL`, `RATE_LIMITED`, `INVALID_CODE`, `LINK_INVALID`, `SESSION_EXPIRED`, `FORBIDDEN`, `NOT_FOUND`, `BAD_REQUEST`, `SERVER_ERROR`. Frontend dựa vào `code`; `message` là chữ tiếng Việt để hiển thị.
 
 ## Lệnh
 
@@ -115,6 +115,29 @@ Danh sách mentee gói "Tư vấn apply" kèm trạng thái mentor đã điền 
 - Tên mentor được đưa về tên trong tab `Team mentor status`. Bí danh khai ở `MENTOR_ALIASES` (ví dụ `Mai Nguyen = Ngọc Mai`).
 - Mentor chỉ nhận mentee của mình. Kết quả được lưu đệm khoảng 90 giây nên có thể trễ.
 - `role: "admin"`: `asMentor` trống thì có đủ mọi mentor trong `groups`, thêm `unassigned` (mentee có tên mentor không nhận ra), `skippedNoDate` (số dòng bị bỏ vì không đọc được ngày đăng ký) và mỗi mentee có `mentorText` (tên mentor ghi trong file). `asMentor` là tên mentor thì xem như mentor đó.
+
+### `getSchedule` (cần token, chỉ admin)
+Lịch call của mentee gửi cho mentor qua trang chọn mentor (tab ẩn `_Scheduling` trong file "Quản lý team SEM"). Người không phải admin nhận lỗi `FORBIDDEN`. `semscholars.team@gmail.com` luôn là admin.
+```json
+{ "action": "getSchedule", "token": "…" }
+```
+Phản hồi:
+```json
+{
+  "me": "semscholars.team@gmail.com", "overdueHours": 36, "keepDays": 60, "generatedAt": "2026-12-14T04:55:00.000Z",
+  "counts": { "overdue": 1, "waiting_mentor": 3, "waiting_mentee": 1, "declined": 1, "booked": 1, "done": 0, "cancelled": 0 },
+  "items": [{
+    "mentee": "…", "menteeEmail": "…", "pkg": "Gói lẻ - Tư vấn apply", "mentor": "…", "mentorEmail": "…",
+    "status": "Chờ mentor", "group": "waiting_mentor", "label": "Chờ mentor phản hồi",
+    "minutes": 30, "createdAt": "ISO", "waitingSince": "ISO", "menteeSentAt": "", "callStart": "", "reschedFrom": "",
+    "meet": "", "reason": "", "waitingHours": 40, "overdue": true,
+    "manageUrl": "https://script.google.com/macros/s/…/exec?page=reschedule&t=…&k=…"
+  }]
+}
+```
+- `group`: `waiting_mentor` (chờ mentor gửi lịch, kể cả khi đổi lịch), `waiting_mentee` (mentor đã gửi lịch), `declined` (mentor từ chối), `booked` (đã chốt, giờ call chưa qua), `done` (giờ call đã qua), `cancelled` (đã hủy). Dòng "Đã thay thế" (đổi mentor) không trả về; `done`, `cancelled`, `declined` chỉ giữ `keepDays` ngày.
+- `overdue`: chờ mentor quá `overdueHours` giờ (tính từ `waitingSince`). Danh sách đã sắp xếp: quá hạn trước.
+- `manageUrl`: trang đổi lịch / hủy buổi call của script lịch call (có khóa). Rỗng khi không còn thao tác được. Frontend chỉ mở link khớp mẫu `script.google.com/macros/s/…/exec?page=reschedule&t=m…&k=…`.
 
 ### `logout`
 Trả `{ "ok": true, "data": {} }`. Phiên được xóa phía trình duyệt. Muốn thu hồi mọi phiên, dùng menu **SEM Scholars > Đăng xuất mọi thiết bị** trong Google Sheet.

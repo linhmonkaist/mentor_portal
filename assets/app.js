@@ -23,7 +23,10 @@
     section: 'mentees',
     consult: null,
     fb: 'missing',
-    consultQuery: ''
+    consultQuery: '',
+    schedule: null,
+    schedTab: 'todo',
+    schedQuery: ''
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -45,7 +48,7 @@
     return null;
   }
   function clearSession() {
-    state.token = null; state.expiresAt = null; state.data = null; state.consult = null; state.asMentor = '';
+    state.token = null; state.expiresAt = null; state.data = null; state.consult = null; state.schedule = null; state.asMentor = '';
     try { localStorage.removeItem(STORE_KEY); } catch (e) { /* bỏ qua */ }
   }
 
@@ -253,12 +256,125 @@
     if (state.section === name) return;
     state.section = name;
     if (name === 'consult' && !state.consult) { loadConsult(); return; }
+    if (name === 'schedule' && !state.schedule) { loadSchedule(); return; }
     if (name === 'mentees' && !state.data) { loadMentees(); return; }
     renderApp();
   }
 
   function reloadCurrent() {
+    if (state.section === 'schedule') { loadSchedule(); return; }
     if (state.section === 'consult') { state.data = null; loadConsult(); } else { state.consult = null; loadMentees(); }
+  }
+
+  // ---------- Lịch call (chỉ admin) ----------
+  var SCHED_TABS = [
+    ['todo', 'Cần xử lý', function (x) { return x.group === 'waiting_mentor' || x.group === 'declined'; }],
+    ['mentee', 'Chờ mentee', function (x) { return x.group === 'waiting_mentee'; }],
+    ['booked', 'Đã chốt', function (x) { return x.group === 'booked'; }],
+    ['closed', 'Đã call / đã hủy', function (x) { return x.group === 'done' || x.group === 'cancelled'; }],
+    ['all', 'Tất cả', function () { return true; }]
+  ];
+
+  function loadSchedule() {
+    show('viewLoading');
+    api('getSchedule', { token: state.token }).then(function (d) {
+      state.schedule = d;
+      renderApp();
+    }, function (err) {
+      if (err.code === 'SESSION_EXPIRED') { showLogin('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'); return; }
+      state.section = 'mentees';
+      if (state.data) { renderApp(); toast(err.message); return; }
+      showLogin(err.message);
+    });
+  }
+
+  function formatCall(iso, minutes) {
+    if (!iso) return '—';
+    var start = formatRegistered(iso);
+    if (!minutes) return start;
+    var end = formatRegistered(new Date(new Date(iso).getTime() + minutes * 60000).toISOString());
+    return start.slice(11) + '–' + end.slice(11) + ' ' + start.slice(0, 10) + ' (' + minutes + ' phút)';
+  }
+
+  function safeManageUrl(u) {
+    return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?page=reschedule&t=m[a-f0-9]{64}&k=[a-f0-9]+$/.test(String(u || '')) ? String(u) : '';
+  }
+
+  function safeMeetUrl(u) {
+    return /^https:\/\/meet\.google\.com\/[\w-]+$/.test(String(u || '')) ? String(u) : '';
+  }
+
+  function renderScheduleTabs(d) {
+    var tabs = $('schedTabs');
+    tabs.textContent = '';
+    SCHED_TABS.forEach(function (t) {
+      var n = d.items.filter(t[2]).length;
+      var label = t[1] + ' (' + n + ')';
+      if (t[0] === 'todo' && d.counts && d.counts.overdue) label += ' · ' + d.counts.overdue + ' quá ' + d.overdueHours + 'h';
+      var b = el('button', 'tab', label);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', t[0] === state.schedTab ? 'true' : 'false');
+      b.addEventListener('click', function () { state.schedTab = t[0]; renderSchedule(); });
+      tabs.appendChild(b);
+    });
+  }
+
+  function renderScheduleCard(x, overdueHours) {
+    var card = el('article', 'mentee' + (x.overdue ? ' overdue' : '') + (x.group === 'done' || x.group === 'cancelled' ? ' ' + x.group : ''));
+    var h = el('h3', null, x.mentee || '(chưa có tên)');
+    h.appendChild(el('span', 'pill' + (x.overdue || x.group === 'declined' ? ' red' : (x.group === 'booked' ? ' ok' : '')), x.label));
+    card.appendChild(h);
+    var dl = document.createElement('dl');
+    field(dl, 'Mentor', document.createTextNode(x.mentor || '—'));
+    field(dl, 'Gói', document.createTextNode(x.pkg || '—'));
+    if (x.callStart) field(dl, x.group === 'done' ? 'Đã call' : 'Giờ call', document.createTextNode(formatCall(x.callStart, x.minutes)));
+    if (x.reschedFrom) field(dl, 'Lịch cũ', document.createTextNode(formatCall(x.reschedFrom, x.minutes)));
+    if (x.group === 'waiting_mentor') {
+      field(dl, 'Chờ mentor từ', document.createTextNode(formatRegistered(x.waitingSince) + ' (' + x.waitingHours + ' giờ)'), x.overdue ? 'late' : null);
+    } else if (x.group === 'waiting_mentee' && x.menteeSentAt) {
+      field(dl, 'Gửi mentee lúc', document.createTextNode(formatRegistered(x.menteeSentAt)));
+    }
+    if (x.reason) field(dl, x.group === 'cancelled' ? 'Lý do hủy' : 'Lý do', document.createTextNode(x.reason.replace(/^Hủy: /, '')));
+    field(dl, 'Email mentee', emailNode(x.menteeEmail));
+    field(dl, 'Email mentor', emailNode(x.mentorEmail));
+    card.appendChild(dl);
+    var act = el('div', 'sched-actions');
+    var manage = safeManageUrl(x.manageUrl);
+    if (manage) {
+      var a = el('a', x.group === 'booked' ? 'btn small' : 'btn small ghost', x.group === 'booked' ? 'Đổi lịch / Hủy' : 'Hủy buổi call');
+      a.href = manage; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      act.appendChild(a);
+    }
+    var meet = safeMeetUrl(x.meet);
+    if (meet) {
+      var m = el('a', 'btn small ghost', 'Link Meet');
+      m.href = meet; m.target = '_blank'; m.rel = 'noopener noreferrer';
+      act.appendChild(m);
+    }
+    if (x.overdue) act.appendChild(el('span', 'hint late', 'Mentor chưa phản hồi quá ' + overdueHours + ' giờ: nhắc mentor hoặc chọn mentor khác.'));
+    if (x.group === 'declined') act.appendChild(el('span', 'hint', 'Chọn mentor khác bằng link trong email "Mentor … không nhận".'));
+    if (act.childNodes.length) card.appendChild(act);
+    return card;
+  }
+
+  function renderSchedule() {
+    var d = state.schedule;
+    renderScheduleTabs(d);
+    var tab = SCHED_TABS.filter(function (t) { return t[0] === state.schedTab; })[0] || SCHED_TABS[0];
+    var q = state.schedQuery.trim().toLowerCase();
+    var rows = d.items.filter(tab[2]).filter(function (x) {
+      if (!q) return true;
+      return [x.mentee, x.menteeEmail, x.mentor, x.mentorEmail].some(function (v) { return String(v || '').toLowerCase().indexOf(q) >= 0; });
+    });
+    var list = $('schedList');
+    list.textContent = '';
+    rows.forEach(function (x) { list.appendChild(renderScheduleCard(x, d.overdueHours)); });
+    if (!rows.length) list.appendChild(el('div', 'empty', 'Không có lịch call nào phù hợp.'));
+    $('schedNote').textContent = 'Lịch call của mentee được gửi cho mentor qua trang chọn mentor. Mentor chưa phản hồi quá ' + d.overdueHours +
+      ' giờ được đánh dấu đỏ. Bấm "Đổi lịch / Hủy" để mở trang đổi lịch hoặc hủy buổi call. Lịch đã call, đã hủy chỉ giữ ' + d.keepDays + ' ngày gần nhất.';
+    $('schedSummary').textContent = rows.length + ' lịch call' +
+      (d.generatedAt ? '. Cập nhật lúc ' + formatRegistered(d.generatedAt) + '.' : '.');
   }
 
   function formatDay(ymd) {
@@ -485,12 +601,25 @@
   }
 
   function renderApp() {
-    var consult = state.section === 'consult' && state.consult;
+    var sched = state.section === 'schedule' && state.schedule;
+    var consult = !sched && state.section === 'consult' && state.consult;
     var d = consult ? state.consult : state.data;
-    $('secBtnMentees').setAttribute('aria-pressed', consult ? 'false' : 'true');
+    var isAdmin = !!((state.data && state.data.role === 'admin') || (state.consult && state.consult.role === 'admin'));
+    $('secBtnSchedule').classList.toggle('hidden', !isAdmin);
+    $('secBtnMentees').setAttribute('aria-pressed', consult || sched ? 'false' : 'true');
     $('secBtnConsult').setAttribute('aria-pressed', consult ? 'true' : 'false');
-    $('secMentees').classList.toggle('hidden', !!consult);
+    $('secBtnSchedule').setAttribute('aria-pressed', sched ? 'true' : 'false');
+    $('secMentees').classList.toggle('hidden', !!(consult || sched));
     $('secConsult').classList.toggle('hidden', !consult);
+    $('secSchedule').classList.toggle('hidden', !sched);
+    if (sched) {
+      renderHeader(state.data || { me: state.schedule.me, role: 'admin', mentorList: [], view: { mode: 'all', mentorNames: [] } });
+      $('adminBar').classList.add('hidden'); // lịch call không có chế độ "xem như mentor"
+      $('banner').textContent = 'Chế độ admin: lịch call của tất cả mentee (gửi qua trang chọn mentor).';
+      renderSchedule();
+      show('viewApp');
+      return;
+    }
     renderHeader(d);
     if (consult) {
       renderConsult();
@@ -524,6 +653,8 @@
     $('asSelect').addEventListener('change', function (ev) { state.asMentor = ev.target.value; reloadCurrent(); });
     $('secBtnMentees').addEventListener('click', function () { setSection('mentees'); });
     $('secBtnConsult').addEventListener('click', function () { setSection('consult'); });
+    $('secBtnSchedule').addEventListener('click', function () { setSection('schedule'); });
+    $('schedSearch').addEventListener('input', function (ev) { state.schedQuery = ev.target.value; if (state.schedule) renderSchedule(); });
     $('consultSearch').addEventListener('input', function (ev) { state.consultQuery = ev.target.value; if (state.consult) renderConsult(); });
     $('sortSelect').addEventListener('change', function (ev) { state.sort = ev.target.value; if (state.data) renderList(); });
     $('search').addEventListener('input', function (ev) { state.query = ev.target.value; if (state.data) renderList(); });
