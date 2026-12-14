@@ -130,12 +130,13 @@ Phản hồi:
     "mentee": "…", "menteeEmail": "…", "pkg": "Gói lẻ - Tư vấn apply", "mentor": "…", "mentorEmail": "…",
     "status": "Chờ mentor", "group": "waiting_mentor", "label": "Chờ mentor phản hồi",
     "minutes": 30, "createdAt": "ISO", "waitingSince": "ISO", "menteeSentAt": "", "callStart": "", "reschedFrom": "",
-    "meet": "", "reason": "", "waitingHours": 40, "overdue": true,
+    "meet": "", "reason": "", "waitingHours": 40, "overdue": true, "reminders": 1, "remindedAt": "ISO",
     "manageUrl": "https://script.google.com/macros/s/…/exec?page=reschedule&t=…&k=…"
   }]
 }
 ```
 - `group`: `waiting_mentor` (chờ mentor gửi lịch, kể cả khi đổi lịch), `waiting_mentee` (mentor đã gửi lịch), `declined` (mentor từ chối), `booked` (đã chốt, giờ call chưa qua), `done` (giờ call đã qua), `cancelled` (đã hủy). Dòng "Đã thay thế" (đổi mentor) không trả về; `done`, `cancelled`, `declined` chỉ giữ `keepDays` ngày.
+- `reminders`, `remindedAt`: số lần script đã email nhắc mentor (sau 24 và 48 giờ) và lần cuối; chỉ có ở `waiting_mentor`.
 - `overdue`: chờ mentor quá `overdueHours` giờ (tính từ `waitingSince`). Danh sách đã sắp xếp: quá hạn trước.
 - `manageUrl`: trang đổi lịch / hủy buổi call của script lịch call (có khóa). Rỗng khi không còn thao tác được. Frontend chỉ mở link khớp mẫu `script.google.com/macros/s/…/exec?page=reschedule&t=m…&k=…`.
 
