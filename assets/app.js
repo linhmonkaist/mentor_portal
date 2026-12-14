@@ -343,7 +343,9 @@
     var act = el('div', 'sched-actions');
     var manage = safeManageUrl(x.manageUrl);
     if (manage) {
-      var a = el('a', x.group === 'booked' ? 'btn small' : 'btn small ghost', x.group === 'booked' ? 'Đổi lịch / Hủy' : 'Hủy buổi call');
+      var primary = x.group === 'booked' || x.group === 'waiting_mentee';
+      var a = el('a', primary ? 'btn small' : 'btn small ghost',
+        x.group === 'booked' ? 'Đổi lịch / Hủy' : (x.group === 'waiting_mentee' ? 'Gửi lại lịch / Hủy' : 'Hủy buổi call'));
       a.href = manage; a.target = '_blank'; a.rel = 'noopener noreferrer';
       act.appendChild(a);
     }
@@ -373,7 +375,7 @@
     rows.forEach(function (x) { list.appendChild(renderScheduleCard(x, d.overdueHours)); });
     if (!rows.length) list.appendChild(el('div', 'empty', 'Không có lịch call nào phù hợp.'));
     $('schedNote').textContent = 'Lịch call của mentee được gửi cho mentor qua trang chọn mentor. Mentor chưa phản hồi quá ' + d.overdueHours +
-      ' giờ được đánh dấu đỏ. Bấm "Đổi lịch / Hủy" để mở trang đổi lịch hoặc hủy buổi call. Lịch đã call, đã hủy chỉ giữ ' + d.keepDays + ' ngày gần nhất.';
+      ' giờ được đánh dấu đỏ. Bấm "Đổi lịch / Hủy" hoặc "Gửi lại lịch / Hủy" để yêu cầu mentor gửi lịch mới hoặc hủy buổi call. Lịch đã call, đã hủy chỉ giữ ' + d.keepDays + ' ngày gần nhất.';
     $('schedSummary').textContent = rows.length + ' lịch call' +
       (d.generatedAt ? '. Cập nhật lúc ' + formatRegistered(d.generatedAt) + '.' : '.');
   }
