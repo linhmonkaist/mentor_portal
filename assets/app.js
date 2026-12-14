@@ -332,6 +332,7 @@
     if (x.reschedFrom) field(dl, 'Lịch cũ', document.createTextNode(formatCall(x.reschedFrom, x.minutes)));
     if (x.group === 'waiting_mentor') {
       field(dl, 'Chờ mentor từ', document.createTextNode(formatRegistered(x.waitingSince) + ' (' + x.waitingHours + ' giờ)'), x.overdue ? 'late' : null);
+      field(dl, 'Đã nhắc mentor', document.createTextNode(x.reminders ? x.reminders + ' lần' + (x.remindedAt ? ', lần cuối ' + formatRegistered(x.remindedAt) : '') : 'Chưa (email nhắc tự động sau 24 giờ)'));
     } else if (x.group === 'waiting_mentee' && x.menteeSentAt) {
       field(dl, 'Gửi mentee lúc', document.createTextNode(formatRegistered(x.menteeSentAt)));
     }
