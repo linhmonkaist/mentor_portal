@@ -48,7 +48,7 @@
     return null;
   }
   function clearSession() {
-    state.token = null; state.expiresAt = null; state.data = null; state.consult = null; state.schedule = null; state.asMentor = '';
+    state.token = null; state.expiresAt = null; state.data = null; state.consult = null; state.schedule = null; state.guides = null; state.asMentor = '';
     try { localStorage.removeItem(STORE_KEY); } catch (e) { /* bỏ qua */ }
   }
 
@@ -257,12 +257,14 @@
     state.section = name;
     if (name === 'consult' && !state.consult) { loadConsult(); return; }
     if (name === 'schedule' && !state.schedule) { loadSchedule(); return; }
+    if (name === 'guides' && !state.guides) { loadGuides(); return; }
     if (name === 'mentees' && !state.data) { loadMentees(); return; }
     renderApp();
   }
 
   function reloadCurrent() {
     if (state.section === 'schedule') { loadSchedule(); return; }
+    if (state.section === 'guides') { loadGuides(); return; }
     if (state.section === 'consult') { state.data = null; loadConsult(); } else { state.consult = null; loadMentees(); }
   }
 
@@ -286,6 +288,42 @@
       if (state.data) { renderApp(); toast(err.message); return; }
       showLogin(err.message);
     });
+  }
+
+  // ---------- Hướng dẫn (chỉ admin) ----------
+  function loadGuides() {
+    show('viewLoading');
+    api('getGuides', { token: state.token }).then(function (d) {
+      state.guides = d;
+      renderApp();
+    }, function (err) {
+      if (err.code === 'SESSION_EXPIRED') { showLogin('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'); return; }
+      state.section = 'mentees';
+      if (state.data) { renderApp(); toast(err.message); return; }
+      showLogin(err.message);
+    });
+  }
+
+  function safeHttpsUrl(u) {
+    return /^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? String(u) : '';
+  }
+
+  function renderGuides() {
+    var d = state.guides, list = $('guidesList');
+    list.textContent = '';
+    (d.guides || []).forEach(function (g) {
+      var url = safeHttpsUrl(g.url);
+      if (!url) return;
+      var a = el('a', 'guide');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.appendChild(el('span', 'guide-title', g.title || url));
+      if (g.note) a.appendChild(el('span', 'guide-note', g.note));
+      a.appendChild(el('span', 'guide-url', url.replace(/^https:\/\//, '')));
+      list.appendChild(a);
+    });
+    if (!list.childNodes.length) list.appendChild(el('div', 'empty', 'Chưa có link hướng dẫn nào.'));
+    $('guidesNote').textContent = 'Tài liệu hướng dẫn cho quản lý và trợ lý. Muốn thêm link: thêm một dòng vào tab "' +
+      (d.sheetTab || 'Hướng dẫn') + '" của file [SEM DB] Mentor (cột Tên, Link, Ghi chú).';
   }
 
   function formatCall(iso, minutes) {
@@ -374,7 +412,7 @@
     list.textContent = '';
     rows.forEach(function (x) { list.appendChild(renderScheduleCard(x, d.overdueHours)); });
     if (!rows.length) list.appendChild(el('div', 'empty', 'Không có lịch call nào phù hợp.'));
-    $('schedNote').textContent = 'Lịch call của mentee được gửi cho mentor qua trang chọn mentor. Mentor chưa phản hồi quá ' + d.overdueHours +
+    $('schedNote').textContent = 'Lịch call của mentee được gửi cho mentor qua trang chọn mentor. Mentor chưa gửi lịch rảnh quá ' + d.overdueHours +
       ' giờ được đánh dấu đỏ. Bấm "Đổi lịch / Hủy" hoặc "Gửi lại lịch / Hủy" để yêu cầu mentor gửi lịch mới hoặc hủy buổi call. Lịch đã call, đã hủy chỉ giữ ' + d.keepDays + ' ngày gần nhất.';
     $('schedSummary').textContent = rows.length + ' lịch call' +
       (d.generatedAt ? '. Cập nhật lúc ' + formatRegistered(d.generatedAt) + '.' : '.');
@@ -604,17 +642,29 @@
   }
 
   function renderApp() {
-    var sched = state.section === 'schedule' && state.schedule;
-    var consult = !sched && state.section === 'consult' && state.consult;
+    var guides = state.section === 'guides' && state.guides;
+    var sched = !guides && state.section === 'schedule' && state.schedule;
+    var consult = !sched && !guides && state.section === 'consult' && state.consult;
     var d = consult ? state.consult : state.data;
     var isAdmin = !!((state.data && state.data.role === 'admin') || (state.consult && state.consult.role === 'admin'));
     $('secBtnSchedule').classList.toggle('hidden', !isAdmin);
-    $('secBtnMentees').setAttribute('aria-pressed', consult || sched ? 'false' : 'true');
+    $('secBtnGuides').classList.toggle('hidden', !isAdmin);
+    $('secBtnGuides').setAttribute('aria-pressed', guides ? 'true' : 'false');
+    $('secGuides').classList.toggle('hidden', !guides);
+    $('secBtnMentees').setAttribute('aria-pressed', consult || sched || guides ? 'false' : 'true');
     $('secBtnConsult').setAttribute('aria-pressed', consult ? 'true' : 'false');
     $('secBtnSchedule').setAttribute('aria-pressed', sched ? 'true' : 'false');
-    $('secMentees').classList.toggle('hidden', !!(consult || sched));
+    $('secMentees').classList.toggle('hidden', !!(consult || sched || guides));
     $('secConsult').classList.toggle('hidden', !consult);
     $('secSchedule').classList.toggle('hidden', !sched);
+    if (guides) {
+      renderHeader(state.data || { me: state.guides.me, role: 'admin', mentorList: [], view: { mode: 'all', mentorNames: [] } });
+      $('adminBar').classList.add('hidden');
+      $('banner').textContent = 'Chế độ admin: link hướng dẫn.';
+      renderGuides();
+      show('viewApp');
+      return;
+    }
     if (sched) {
       renderHeader(state.data || { me: state.schedule.me, role: 'admin', mentorList: [], view: { mode: 'all', mentorNames: [] } });
       $('adminBar').classList.add('hidden'); // lịch call không có chế độ "xem như mentor"
@@ -657,6 +707,7 @@
     $('secBtnMentees').addEventListener('click', function () { setSection('mentees'); });
     $('secBtnConsult').addEventListener('click', function () { setSection('consult'); });
     $('secBtnSchedule').addEventListener('click', function () { setSection('schedule'); });
+    $('secBtnGuides').addEventListener('click', function () { setSection('guides'); });
     $('schedSearch').addEventListener('input', function (ev) { state.schedQuery = ev.target.value; if (state.schedule) renderSchedule(); });
     $('consultSearch').addEventListener('input', function (ev) { state.consultQuery = ev.target.value; if (state.consult) renderConsult(); });
     $('sortSelect').addEventListener('change', function (ev) { state.sort = ev.target.value; if (state.data) renderList(); });

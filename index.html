@@ -68,6 +68,7 @@
         <button class="section-btn" id="secBtnMentees" type="button" aria-pressed="true">Mentee gói dài hạn</button>
         <button class="section-btn" id="secBtnConsult" type="button" aria-pressed="false">Tư vấn apply</button>
         <button class="section-btn hidden" id="secBtnSchedule" type="button" aria-pressed="false">Lịch call</button>
+        <button class="section-btn hidden" id="secBtnGuides" type="button" aria-pressed="false">Hướng dẫn</button>
       </nav>
       <div class="adminbar hidden" id="adminBar">
         <label for="asSelect">Chế độ xem</label>
@@ -130,6 +131,11 @@
         </div>
         <p class="muted" id="schedSummary"></p>
         <div id="schedList" class="grid"></div>
+      </div>
+
+      <div id="secGuides" class="hidden">
+        <div class="info" id="guidesNote" role="note"></div>
+        <div id="guidesList" class="guides"></div>
       </div>
     </section>
 

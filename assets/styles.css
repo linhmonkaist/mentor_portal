@@ -154,3 +154,11 @@ a { color: var(--navy-2); }
 .container { padding-bottom: 90px; }
 .chat-bubble.has-logo { background: #fff; color: var(--navy); border: 1px solid var(--line); }
 .chat-logo { width: 26px; height: 26px; object-fit: contain; display: block; }
+
+/* Tab Hướng dẫn (admin) */
+.guides { display: grid; gap: 12px; }
+.guide { display: block; background: var(--card); border-radius: var(--radius); padding: 14px 16px; border-left: 4px solid var(--gold); box-shadow: 0 1px 3px rgba(125,22,80,.12); text-decoration: none; color: inherit; }
+.guide:hover, .guide:focus-visible { box-shadow: 0 2px 8px rgba(125,22,80,.22); }
+.guide-title { display: block; font-weight: 600; color: #9b1c5f; }
+.guide-note { display: block; margin-top: 4px; }
+.guide-url { display: block; margin-top: 6px; font-size: .85em; color: var(--muted); word-break: break-all; }

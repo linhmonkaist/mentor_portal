@@ -14,6 +14,7 @@ Mentor (trình duyệt)  ->  GitHub Pages (trang tĩnh này)  ->  API Apps Scrip
 - Không thấy: Code, số tiền mentee đã đóng, hình thức thanh toán của mentee.
 - Admin (email trong `ADMIN_EMAILS`): xem toàn bộ, hoặc chọn "Xem như mentor: …" để kiểm tra giao diện của một mentor (chỉ xem).
 - Admin có thêm mục **Lịch call**: mentee gửi cho mentor qua trang chọn mentor, theo trạng thái (cần xử lý, chờ mentee, đã chốt, đã call / đã hủy). Mentor chưa phản hồi quá 24 giờ được tô đỏ. Nút "Đổi lịch / Hủy" mở trang đổi lịch hoặc hủy buổi call của script lịch call. `semscholars.team@gmail.com` luôn là admin.
+- Admin có thêm mục **Hướng dẫn**: danh sách link tài liệu hướng dẫn. Thêm link bằng cách thêm dòng vào tab "Hướng dẫn" (cột Tên, Link, Ghi chú) của file [SEM DB] Mentor.
 
 ## Cài đặt
 
