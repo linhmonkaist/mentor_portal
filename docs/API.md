@@ -116,6 +116,21 @@ Danh sách mentee gói "Tư vấn apply" kèm trạng thái mentor đã điền 
 - Mentor chỉ nhận mentee của mình. Kết quả được lưu đệm khoảng 90 giây nên có thể trễ.
 - `role: "admin"`: `asMentor` trống thì có đủ mọi mentor trong `groups`, thêm `unassigned` (mentee có tên mentor không nhận ra), `skippedNoDate` (số dòng bị bỏ vì không đọc được ngày đăng ký) và mỗi mentee có `mentorText` (tên mentor ghi trong file). `asMentor` là tên mentor thì xem như mentor đó.
 
+### `getGuides` (cần token, chỉ admin)
+
+```json
+{ "action": "getGuides", "token": "…" }
+```
+
+Trả về danh sách link hướng dẫn: link mặc định trong `GuideView.gs` cộng các dòng của tab "Hướng dẫn" (cột Tên, Link, Ghi chú) trong file [SEM DB] Mentor. Chỉ link `https://`; trùng link chỉ giữ một.
+
+```json
+{ "ok": true, "data": { "me": "semscholars.team@gmail.com", "sheetTab": "Hướng dẫn",
+  "guides": [ { "title": "Hướng dẫn quản lý: flow chọn mentor và lịch call", "url": "https://claude.ai/artifact/…", "note": "…" } ] } }
+```
+
+Không phải admin: lỗi `FORBIDDEN`.
+
 ### `getSchedule` (cần token, chỉ admin)
 Lịch call của mentee gửi cho mentor qua trang chọn mentor (tab ẩn `_Scheduling` trong file "Quản lý team SEM"). Người không phải admin nhận lỗi `FORBIDDEN`. `semscholars.team@gmail.com` luôn là admin.
 ```json
