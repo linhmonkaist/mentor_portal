@@ -238,6 +238,7 @@
   // ---------- Tư vấn apply ----------
   var FB_FILLED = 'Đã điền form feedback';
   var FB_MISSING = 'Chưa điền form feedback';
+  var FB_MGMT = 'Đã báo cáo, team đã thanh toán';
 
   function loadConsult() {
     show('viewLoading');
@@ -456,8 +457,10 @@
     field(dl, 'Đăng ký', document.createTextNode(formatRegistered(m.registeredAt)));
     field(dl, 'Ngày call', document.createTextNode(formatDay(m.callDate)));
     field(dl, 'Email', emailNode(m.email));
-    field(dl, 'Feedback', document.createTextNode(m.feedbackFilled ? FB_FILLED : FB_MISSING), m.feedbackFilled ? 'fb-filled' : 'fb-missing');
+    var fbText = m.feedbackSource === 'mgmt' ? (m.feedbackStatus || FB_MGMT) : (m.feedbackFilled ? FB_FILLED : FB_MISSING);
+    field(dl, 'Feedback', document.createTextNode(fbText), m.feedbackFilled ? 'fb-filled' : 'fb-missing');
     if (m.feedbackFilled && m.feedbackAt) field(dl, 'Điền lúc', document.createTextNode(formatRegistered(m.feedbackAt)));
+    if (m.feedbackSource === 'mgmt' && m.reportNote) field(dl, 'Ghi chú team', document.createTextNode(m.reportNote));
     var act = null;
     if (!m.feedbackFilled) {
       var href = safeFormUrl(m.formUrl);
