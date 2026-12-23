@@ -384,7 +384,8 @@
     if (manage) {
       var primary = x.group === 'booked' || x.group === 'waiting_mentee';
       var a = el('a', primary ? 'btn small' : 'btn small ghost',
-        x.group === 'booked' ? 'Đổi lịch / Hủy' : (x.group === 'waiting_mentee' ? 'Gửi lại lịch / Hủy' : 'Hủy buổi call'));
+        x.group === 'booked' ? 'Đổi lịch / Đổi mentor / Hủy' : (x.group === 'waiting_mentee' ? 'Gửi lại lịch / Hủy' :
+          (x.group === 'done' ? 'Hẹn lại / Đổi mentor' : 'Hủy buổi call')));
       a.href = manage; a.target = '_blank'; a.rel = 'noopener noreferrer';
       act.appendChild(a);
     }
