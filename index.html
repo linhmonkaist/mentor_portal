@@ -66,6 +66,7 @@
     <section id="viewApp" class="hidden">
       <nav class="sections" id="sections" aria-label="Mục">
         <button class="section-btn" id="secBtnMentees" type="button" aria-pressed="true">Mentee gói dài hạn</button>
+        <button class="section-btn" id="secBtnCombo" type="button" aria-pressed="false">Việc cần làm<span class="section-count" id="comboCount"></span></button>
         <button class="section-btn" id="secBtnConsult" type="button" aria-pressed="false">Tư vấn apply</button>
         <button class="section-btn hidden" id="secBtnSchedule" type="button" aria-pressed="false">Lịch call</button>
         <button class="section-btn hidden" id="secBtnGuides" type="button" aria-pressed="false">Hướng dẫn</button>
@@ -107,6 +108,12 @@
           </ul>
         </details>
       </aside>
+      </div>
+
+      <div id="secCombo" class="hidden">
+        <div class="info" id="comboNote" role="note"></div>
+        <p class="muted" id="comboSummary"></p>
+        <div id="comboList" class="grid"></div>
       </div>
 
       <div id="secConsult" class="hidden">

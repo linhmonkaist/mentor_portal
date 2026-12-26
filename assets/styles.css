@@ -162,3 +162,16 @@ a { color: var(--navy-2); }
 .guide-title { display: block; font-weight: 600; color: #9b1c5f; }
 .guide-note { display: block; margin-top: 4px; }
 .guide-url { display: block; margin-top: 6px; font-size: .85em; color: var(--muted); word-break: break-all; }
+
+/* Tab Việc cần làm (Thanh toán lần 2 + lịch chờ gửi) */
+.section-count { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--err); color: #fff; font-size: 11px; font-weight: 700; vertical-align: middle; }
+.section-count.hidden { display: none; }
+.combo-form { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); display: grid; gap: 8px; }
+.combo-form label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.combo-form .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.combo-form input[type="date"], .combo-form textarea { width: 100%; box-sizing: border-box; }
+.combo-form textarea { min-height: 56px; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.combo-form .radio { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; color: inherit; }
+.combo-form .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.combo-form .saved-hint { font-size: 12.5px; color: var(--ok); }
+.mentee.combo-schedule { border-left-color: var(--navy-2); }

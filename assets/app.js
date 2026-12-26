@@ -26,7 +26,9 @@
     consultQuery: '',
     schedule: null,
     schedTab: 'todo',
-    schedQuery: ''
+    schedQuery: '',
+    combo: null,
+    comboSaving: {}
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -48,7 +50,7 @@
     return null;
   }
   function clearSession() {
-    state.token = null; state.expiresAt = null; state.data = null; state.consult = null; state.schedule = null; state.guides = null; state.asMentor = '';
+    state.token = null; state.expiresAt = null; state.data = null; state.consult = null; state.schedule = null; state.guides = null; state.combo = null; state.asMentor = '';
     try { localStorage.removeItem(STORE_KEY); } catch (e) { /* bỏ qua */ }
   }
 
@@ -228,8 +230,42 @@
       state.data = d;
       if (STATUSES.indexOf(state.status) < 0) state.status = 'Active';
       renderApp();
+      loadComboBadge();
     }, function (err) {
       if (err.code === 'SESSION_EXPIRED') { showLogin('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'); return; }
+      if (state.data) { renderApp(); toast(err.message); return; }
+      showLogin(err.message);
+    });
+  }
+
+  // ---------- Việc cần làm (Combo: thanh toán lần 2 + lịch chờ gửi) ----------
+  function comboTaskCount(d) { return d ? (d.combo || []).length + (d.schedule || []).length : 0; }
+
+  function renderComboBadge() {
+    var b = $('comboCount');
+    var n = comboTaskCount(state.combo);
+    b.textContent = n ? String(n) : '';
+    b.classList.toggle('hidden', !n);
+  }
+
+  // Tải nhẹ ngay sau khi vào app để hiện số ở nút "Việc cần làm", không chặn giao diện chính.
+  function loadComboBadge() {
+    api('getMentorTasks', { token: state.token, asMentor: state.asMentor }).then(function (d) {
+      state.combo = d;
+      renderComboBadge();
+      if (state.section === 'combo') renderApp();
+    }, function () { /* im lặng, không chặn trang chính nếu lỗi */ });
+  }
+
+  function loadCombo() {
+    show('viewLoading');
+    api('getMentorTasks', { token: state.token, asMentor: state.asMentor }).then(function (d) {
+      state.combo = d;
+      renderComboBadge();
+      renderApp();
+    }, function (err) {
+      if (err.code === 'SESSION_EXPIRED') { showLogin('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'); return; }
+      state.section = 'mentees';
       if (state.data) { renderApp(); toast(err.message); return; }
       showLogin(err.message);
     });
@@ -259,6 +295,7 @@
     if (name === 'consult' && !state.consult) { loadConsult(); return; }
     if (name === 'schedule' && !state.schedule) { loadSchedule(); return; }
     if (name === 'guides' && !state.guides) { loadGuides(); return; }
+    if (name === 'combo') { loadCombo(); return; }
     if (name === 'mentees' && !state.data) { loadMentees(); return; }
     renderApp();
   }
@@ -266,6 +303,7 @@
   function reloadCurrent() {
     if (state.section === 'schedule') { loadSchedule(); return; }
     if (state.section === 'guides') { loadGuides(); return; }
+    if (state.section === 'combo') { loadCombo(); return; }
     if (state.section === 'consult') { state.data = null; loadConsult(); } else { state.consult = null; loadMentees(); }
   }
 
@@ -303,6 +341,106 @@
       if (state.data) { renderApp(); toast(err.message); return; }
       showLogin(err.message);
     });
+  }
+
+  // ---------- Việc cần làm: Thanh toán lần 2 (Combo) ----------
+  function comboSubmit(maCombo, dateVal, kind, note, approve, updatedAt, btn, otherBtn) {
+    if (!dateVal) { toast('Chọn ngày hẹn trước.'); return; }
+    state.comboSaving[maCombo] = true;
+    setBusy(btn, true, approve ? 'Đang duyệt…' : 'Đang lưu…');
+    if (otherBtn) otherBtn.disabled = true;
+    api('setInstallmentPlan', { token: state.token, payload: {
+      maCombo: maCombo, date: dateVal, dateKind: kind, ghiChuTienDo: note, approve: approve, updatedAt: updatedAt
+    } }).then(function () {
+      toast(approve ? 'Đã duyệt gửi.' : 'Đã lưu ngày hẹn (chưa duyệt gửi).');
+      delete state.comboSaving[maCombo];
+      loadCombo();
+    }, function (err) {
+      delete state.comboSaving[maCombo];
+      setBusy(btn, false, '', approve ? 'Duyệt gửi' : 'Lưu (chưa duyệt)');
+      if (otherBtn) otherBtn.disabled = false;
+      toast(err.message || 'Có lỗi xảy ra.');
+    });
+  }
+
+  function renderComboCard(x) {
+    var card = el('article', 'mentee');
+    var h = el('h3', null, x.menteeName || '(chưa có tên)');
+    h.appendChild(el('span', 'pill', x.status));
+    card.appendChild(h);
+    var dl = document.createElement('dl');
+    field(dl, 'Gói', document.createTextNode(x.plan || '—'));
+    field(dl, 'Số trường', document.createTextNode((x.n || 0) + ' / ' + (x.m || 0)));
+    card.appendChild(dl);
+
+    var form = el('div', 'combo-form');
+    var dateLbl = el('label', null, 'Ngày hẹn gửi yêu cầu thanh toán');
+    var dateId = 'cmb-date-' + x.maCombo;
+    dateLbl.htmlFor = dateId;
+    form.appendChild(dateLbl);
+    var dateInput = el('input'); dateInput.type = 'date'; dateInput.id = dateId;
+    if (x.date) dateInput.value = x.date;
+    form.appendChild(dateInput);
+
+    var radioRow = el('div', 'row');
+    ['Chính xác', 'Dự kiến'].forEach(function (k, i) {
+      var lbl = el('label', 'radio');
+      var r = el('input'); r.type = 'radio'; r.name = 'cmb-kind-' + x.maCombo; r.value = k;
+      if ((x.dateKind || 'Dự kiến') === k) r.checked = true;
+      lbl.appendChild(r);
+      lbl.appendChild(document.createTextNode(k));
+      radioRow.appendChild(lbl);
+    });
+    form.appendChild(radioRow);
+
+    var noteLbl = el('label', null, 'Ghi chú tiến độ (nội bộ, mentee không thấy)');
+    form.appendChild(noteLbl);
+    var note = document.createElement('textarea');
+    note.value = x.progressNote || '';
+    form.appendChild(note);
+
+    var actions = el('div', 'actions');
+    var saveBtn = el('button', 'btn small ghost', 'Lưu (chưa duyệt)'); saveBtn.type = 'button';
+    var approveBtn = el('button', 'btn small', 'Duyệt gửi'); approveBtn.type = 'button';
+    actions.appendChild(saveBtn); actions.appendChild(approveBtn);
+    form.appendChild(actions);
+    form.appendChild(el('span', 'hint', 'Duyệt gửi: team sẽ gửi email yêu cầu thanh toán cho mentee đúng ngày này.'));
+
+    saveBtn.addEventListener('click', function () {
+      var kind = form.querySelector('input[name="cmb-kind-' + x.maCombo + '"]:checked');
+      comboSubmit(x.maCombo, dateInput.value, kind ? kind.value : 'Dự kiến', note.value, false, x.updatedAt, saveBtn, approveBtn);
+    });
+    approveBtn.addEventListener('click', function () {
+      var kind = form.querySelector('input[name="cmb-kind-' + x.maCombo + '"]:checked');
+      comboSubmit(x.maCombo, dateInput.value, kind ? kind.value : 'Dự kiến', note.value, true, x.updatedAt, approveBtn, saveBtn);
+    });
+    card.appendChild(form);
+    return card;
+  }
+
+  function renderScheduleTaskCard(x) {
+    var card = el('article', 'mentee combo-schedule');
+    var h = el('h3', null, x.mentee || '(chưa có tên)');
+    h.appendChild(el('span', 'pill' + (x.overdue ? ' red' : ''), 'Gửi lịch rảnh'));
+    card.appendChild(h);
+    var dl = document.createElement('dl');
+    field(dl, 'Gói', document.createTextNode(x.pkg || '—'));
+    if (x.waitingHours) field(dl, 'Đã chờ', document.createTextNode(x.waitingHours + ' giờ'), x.overdue ? 'late' : null);
+    card.appendChild(dl);
+    card.appendChild(el('p', 'hint', 'Mở email "Mentor … được chọn" từ team để gửi lịch rảnh cho mentee này.'));
+    return card;
+  }
+
+  function renderCombo() {
+    var d = state.combo || { combo: [], schedule: [] };
+    var list = $('comboList');
+    list.textContent = '';
+    (d.combo || []).forEach(function (x) { list.appendChild(renderComboCard(x)); });
+    (d.schedule || []).forEach(function (x) { list.appendChild(renderScheduleTaskCard(x)); });
+    var n = comboTaskCount(d);
+    if (!n) list.appendChild(el('div', 'empty', 'Không có việc cần làm.'));
+    $('comboSummary').textContent = n + ' việc cần làm.';
+    $('comboNote').textContent = 'Điền ngày dự kiến gửi yêu cầu thanh toán lần 2 cho mentee gói Combo, rồi bấm "Duyệt gửi" khi chắc chắn — team sẽ gửi email đúng ngày đó. Chưa chắc ngày thì bấm "Lưu (chưa duyệt)" để giữ lại, team sẽ không gửi cho đến khi bạn duyệt.';
   }
 
   function safeHttpsUrl(u) {
@@ -647,24 +785,35 @@
   function renderApp() {
     var guides = state.section === 'guides' && state.guides;
     var sched = !guides && state.section === 'schedule' && state.schedule;
-    var consult = !sched && !guides && state.section === 'consult' && state.consult;
+    var combo = !sched && !guides && state.section === 'combo' && state.combo;
+    var consult = !combo && !sched && !guides && state.section === 'consult' && state.consult;
     var d = consult ? state.consult : state.data;
     var isAdmin = !!((state.data && state.data.role === 'admin') || (state.consult && state.consult.role === 'admin'));
     $('secBtnSchedule').classList.toggle('hidden', !isAdmin);
     $('secBtnGuides').classList.toggle('hidden', !isAdmin);
     $('secBtnGuides').setAttribute('aria-pressed', guides ? 'true' : 'false');
     $('secGuides').classList.toggle('hidden', !guides);
-    $('secBtnMentees').setAttribute('aria-pressed', consult || sched || guides ? 'false' : 'true');
+    $('secBtnMentees').setAttribute('aria-pressed', consult || sched || guides || combo ? 'false' : 'true');
     $('secBtnConsult').setAttribute('aria-pressed', consult ? 'true' : 'false');
     $('secBtnSchedule').setAttribute('aria-pressed', sched ? 'true' : 'false');
-    $('secMentees').classList.toggle('hidden', !!(consult || sched || guides));
+    $('secBtnCombo').setAttribute('aria-pressed', combo ? 'true' : 'false');
+    $('secMentees').classList.toggle('hidden', !!(consult || sched || guides || combo));
     $('secConsult').classList.toggle('hidden', !consult);
     $('secSchedule').classList.toggle('hidden', !sched);
+    $('secCombo').classList.toggle('hidden', !combo);
     if (guides) {
       renderHeader(state.data || { me: state.guides.me, role: 'admin', mentorList: [], view: { mode: 'all', mentorNames: [] } });
       $('adminBar').classList.add('hidden');
       $('banner').textContent = 'Chế độ admin: link hướng dẫn.';
       renderGuides();
+      show('viewApp');
+      return;
+    }
+    if (combo) {
+      renderHeader(state.data || { me: '', role: isAdmin ? 'admin' : 'mentor', mentorList: (state.data && state.data.mentorList) || [], view: { mode: isAdmin ? 'all' : 'mentor', mentorNames: [] } });
+      if (isAdmin) { $('banner').classList.remove('hidden'); $('banner').textContent = state.asMentor ? 'Đang xem đúng như mentor ' + state.asMentor + ' thấy.' : 'Chế độ admin: việc cần làm của tất cả mentor.'; }
+      else $('banner').classList.add('hidden');
+      renderCombo();
       show('viewApp');
       return;
     }
@@ -710,6 +859,7 @@
     $('secBtnMentees').addEventListener('click', function () { setSection('mentees'); });
     $('secBtnConsult').addEventListener('click', function () { setSection('consult'); });
     $('secBtnSchedule').addEventListener('click', function () { setSection('schedule'); });
+    $('secBtnCombo').addEventListener('click', function () { setSection('combo'); });
     $('secBtnGuides').addEventListener('click', function () { setSection('guides'); });
     $('schedSearch').addEventListener('input', function (ev) { state.schedQuery = ev.target.value; if (state.schedule) renderSchedule(); });
     $('consultSearch').addEventListener('input', function (ev) { state.consultQuery = ev.target.value; if (state.consult) renderConsult(); });
