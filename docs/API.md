@@ -117,6 +117,40 @@ Danh sách mentee gói "Tư vấn apply" kèm trạng thái mentor đã điền 
 - Mentor chỉ nhận mentee của mình. Kết quả được lưu đệm khoảng 90 giây nên có thể trễ.
 - `role: "admin"`: `asMentor` trống thì có đủ mọi mentor trong `groups`, thêm `unassigned` (mentee có tên mentor không nhận ra), `skippedNoDate` (số dòng bị bỏ vì không đọc được ngày đăng ký) và mỗi mentee có `mentorText` (tên mentor ghi trong file). `asMentor` là tên mentor thì xem như mentor đó.
 
+### `getMentorTasks` (cần token)
+"Việc cần làm" của mentor: Combo chờ điền/duyệt ngày thanh toán lần 2 + lịch rảnh đang chờ gửi (tab ẩn `_Scheduling`).
+```json
+{ "action": "getMentorTasks", "token": "…", "asMentor": "" }
+```
+```json
+{ "ok": true, "data": {
+  "combo": [{ "type": "combo", "maCombo": "CB-001", "mentor": "Linh Mon", "menteeName": "Nguyễn An",
+    "plan": "Gói 5Uni Combo", "status": "Chờ mentor", "date": "", "dateKind": "Dự kiến", "n": 2, "m": 5, "updatedAt": "2026-12-20T01:00:00.000Z" }],
+  "schedule": [{ "type": "schedule", "mentor": "Linh Mon", "mentee": "Trần Bình", "pkg": "Gói lẻ - Tư vấn apply", "overdue": false, "waitingHours": 3 }]
+} }
+```
+- `combo`: dòng `Combo_Detail` ở trạng thái `Chờ mentor` hoặc `Dự kiến` (chưa duyệt gửi) của mentor đang đăng nhập.
+- `schedule`: dòng `_Scheduling` nhóm `waiting_mentor` (chờ mentor gửi lịch rảnh cho mentee) — chỉ để biết còn việc, hành động thật nằm trong email team gửi mentor.
+- Admin: `asMentor` trống trả toàn bộ mentor; `asMentor` là tên mentor thì xem đúng mentor đó (không có chế độ chỉnh sửa hộ — chỉ xem).
+
+### `setInstallmentPlan` (cần token)
+Mentor điền hoặc duyệt ngày dự kiến gửi yêu cầu thanh toán lần 2 cho một mã Combo.
+```json
+{ "action": "setInstallmentPlan", "token": "…", "payload": {
+  "maCombo": "CB-001", "date": "2026-12-28", "dateKind": "Dự kiến", "approve": false,
+  "ghiChuTienDo": "Mentee còn 2 trường chưa nộp luận", "updatedAt": "2026-12-20T01:00:00.000Z"
+} }
+```
+- `approve: false` → lưu ngày, trạng thái chuyển `Dự kiến` (team chưa gửi). `approve: true` → trạng thái chuyển `Đã hẹn` (team sẽ gửi email đúng ngày này).
+- `updatedAt`: giá trị nhận được từ `getMentorTasks` lúc tải trang — chặn ghi đè nếu người khác đã sửa trước đó (lỗi `BAD_REQUEST` với thông báo yêu cầu tải lại).
+- Mentor chỉ sửa được Combo của mình; `FORBIDDEN` nếu không phải mentor phụ trách và không phải admin. `NOT_FOUND` nếu sai `maCombo`.
+
+### `getComboCard` (cần token)
+Chi tiết một mã Combo (dùng cho trang chi tiết nếu cần).
+```json
+{ "action": "getComboCard", "token": "…", "maCombo": "CB-001" }
+```
+
 ### `getGuides` (cần token, chỉ admin)
 
 ```json

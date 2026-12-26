@@ -7,6 +7,7 @@ Mentor (trình duyệt)  ->  GitHub Pages (trang tĩnh này)  ->  API Apps Scrip
 ```
 
 ## Mentor thấy gì
+- **Việc cần làm** (badge số ở nút): mentee gói Combo cần điền/duyệt ngày dự kiến gửi yêu cầu thanh toán lần 2 (điền ngày, bấm "Lưu" để giữ tạm hoặc "Duyệt gửi" để team gửi email đúng ngày đó), cộng mentee đang chờ mình gửi lịch rảnh (hành động thật qua email team gửi, mục này chỉ để biết còn việc).
 - Mentee của mình theo trạng thái: Active, Bảo lưu, Hoàn thành, Hủy.
 - Mỗi mentee: tên, email, gói, thanh toán cho mentor, link CV (cột R), số Zalo (cột V), thời gian đăng ký (cột Timestamp). Không có link mạng xã hội.
 - Sắp xếp theo thời gian đăng ký (mới nhất, cũ nhất) hoặc theo tên. Mentee không có thời gian đăng ký được coi là đăng ký từ trước khi cập nhật DB, hiện "Trước khi cập nhật DB" và xếp là cũ nhất.
